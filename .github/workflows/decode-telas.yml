@@ -1,8 +1,5 @@
 name: decode-telas
 on:
-  push:
-    paths:
-      - "_inbox/**"
   workflow_dispatch:
 jobs:
   decode:
