@@ -1,0 +1,42 @@
+name: decode-telas
+on:
+  push:
+    paths:
+      - "_inbox/**"
+  workflow_dispatch:
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode PNGs and clean inbox
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          found=0
+          for f in _inbox/**/*.b64; do
+            found=1
+            rel="${f#_inbox/}"
+            out="${rel%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+            sig=$(head -c 8 "$out" | od -An -tx1)
+            echo "$out $sig $(wc -c < "$out") bytes"
+            echo "$sig" | grep -q "89 50 4e 47 0d 0a 1a 0a"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "nenhum arquivo b64"
+            exit 0
+          fi
+          rm -rf _inbox
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nada para commitar"
+            exit 0
+          fi
+          git commit -m "Adiciona telas decodificadas do carrossel"
+          git push
